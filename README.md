@@ -161,11 +161,16 @@ Integration kèm sẵn 2 Lovelace card, **tự nạp vào frontend** khi HA kh�
 
 Kỳ hiện tại (chỉ số đầu kỳ/hiện tại, sản lượng, tiền tạm tính, hôm qua/hôm kia) và hóa đơn từng kỳ — bấm ‹ › để xem lại các kỳ trước (tối đa 12 kỳ), có so sánh với kỳ trước và nút làm mới dữ liệu. Cuối thẻ có bảng **bậc giá điện sinh hoạt** (thu gọn, bấm để mở) cho biết số kWh kỳ này rơi vào từng bậc, nguồn [EVN Hà Nội](https://evnhanoi.vn/cskh/gia-ban-dien).
 
+Nếu có cảm biến đo điện riêng (công tơ phụ, Shelly, PZEM…), khai báo `meter_energy_entity` (sensor kWh **reset theo tháng**) để thẻ hiện thêm khối **Tạm tính theo cảm biến** phía trên khối tạm tính theo API. Tiền điện lấy từ `meter_cost_entity` (đã gồm VAT); để trống thì card tự tính theo bậc giá điện + VAT như integration. Ẩn/hiện bằng `show_meter`.
+
 ```yaml
 type: custom:eagent-dienlucvn-card
 # customer_code: a3146tl11                  # tùy chọn — tự dò nếu chỉ có 1 tài khoản
 # qr_image_entity: image.qrcode_hoa_don_dien # tùy chọn — ảnh QR, chỉ hiện khi chưa thanh toán
 # title: HÓA ĐƠN TIỀN ĐIỆN
+# meter_energy_entity: sensor.dien_theo_thang # tùy chọn — kWh theo tháng từ cảm biến đo riêng
+# meter_cost_entity: sensor.tien_dien_sau_vat  # tùy chọn — để trống thì tự tính theo bậc giá
+# show_meter: true                          # khối "Tạm tính theo cảm biến"
 # show_current: true                        # khối "Kỳ hiện tại (tạm tính)"
 # show_price_tiers: true                    # bảng bậc giá điện
 # show_refresh: true

@@ -8,6 +8,9 @@
  *   customer_code: a3146tl11                   # tùy chọn, tự dò nếu chỉ có 1 tài khoản
  *   qr_image_entity: image.qrcode_hoa_don_dien # tùy chọn
  *   show_price_tiers: true                     # bảng bậc giá điện
+ *   meter_energy_entity: sensor.dien_theo_thang # tùy chọn — kWh theo tháng từ cảm biến đo riêng
+ *   meter_cost_entity: sensor.tien_dien_sau_vat # tùy chọn — để trống thì tự tính theo bậc giá
+ *   show_meter: true                           # khối "Tạm tính theo cảm biến"
  *
  *   type: custom:eagent-dienlucvn-chart-card   # biểu đồ dạng tab (cần apexcharts-card)
  *   customer_code: a3146tl11
@@ -16,7 +19,7 @@
  *   show_monthly: true    # Điện & tiền theo tháng
  */
 
-const CARD_VERSION = "2.1.0";
+const CARD_VERSION = "2.2.0";
 const DOMAIN = "eagent_dienlucvn";
 const CARD_TAG = "eagent-dienlucvn-card";
 const CHART_CARD_TAG = "eagent-dienlucvn-chart-card";
@@ -51,6 +54,15 @@ const formatTimestamp = (value) => {
 };
 
 const billTotal = (bill) => (bill.amount_before_tax || 0) + (bill.tax || 0);
+
+/** Tiền điện (đã gồm VAT) theo bậc giá — giống _calc_ecost phía integration. */
+function calcCost(used, tiers, vat) {
+  let total = 0;
+  for (const t of tiers) {
+    total += Math.max(0, Math.min(used, t.to ?? Infinity) - t.from) * t.price;
+  }
+  return Math.round((total * (100 + (num(vat) ?? 0))) / 100);
+}
 
 /** Mã khách hàng (chữ thường) của mọi tài khoản eAgent đang có trong HA. */
 function findCustomerCodes(hass) {
@@ -103,7 +115,7 @@ const BILL_SENSORS = [
 class EAgentDienlucvnCard extends HTMLElement {
   setConfig(config) {
     validateCode(config);
-    this._config = { title: "HÓA ĐƠN TIỀN ĐIỆN", show_refresh: true, show_current: true, show_price_tiers: true, ...config };
+    this._config = { title: "HÓA ĐƠN TIỀN ĐIỆN", show_refresh: true, show_current: true, show_meter: true, show_price_tiers: true, ...config };
     this._code = resolveCode(this._config, this._hass);
     this._index = 0;
     this._lastStates = null;
@@ -115,7 +127,8 @@ class EAgentDienlucvnCard extends HTMLElement {
     this._hass = hass;
     this._code = resolveCode(this._config, hass);
     const ids = BILL_SENSORS.map((k) => `sensor.${this._code}_${k}`);
-    ids.push(this._refreshEntity(), this._config.qr_image_entity);
+    ids.push(this._refreshEntity(), this._config.qr_image_entity,
+      this._config.meter_energy_entity, this._config.meter_cost_entity);
     const states = ids.map((id) => id && hass.states[id]);
     if (this._lastStates && states.every((s, i) => s === this._lastStates[i])) return;
     this._lastStates = states;
@@ -173,6 +186,7 @@ class EAgentDienlucvnCard extends HTMLElement {
               | <i>Cập nhật: ${esc(formatTimestamp(this._state("latest_update").state))}</i>
             </div>
           </div>
+          ${this._config.show_meter ? this._renderMeter() : ""}
           ${this._config.show_current ? this._renderCurrent() : ""}
           ${bills.length ? this._renderBill(bills) : `<p class="empty">Chưa có dữ liệu hóa đơn.</p>`}
           ${this._config.show_price_tiers ? this._renderPriceTiers() : ""}
@@ -217,6 +231,34 @@ class EAgentDienlucvnCard extends HTMLElement {
           <td class="num">${money(this._state("ecost_monthly").state)} VNĐ</td>
         </tr>
       </table>`;
+  }
+
+  /** Tạm tính theo cảm biến đo riêng (vd. công tơ phụ, Shelly…) — chỉ hiện khi khai báo meter_energy_entity. */
+  _renderMeter() {
+    const energyId = this._config.meter_energy_entity;
+    if (!energyId) return "";
+    const energy = this._hass.states[energyId];
+    const used = energy ? num(energy.state) : null;
+    const costId = this._config.meter_cost_entity;
+    const costState = costId && this._hass.states[costId];
+    let cost = costState ? num(costState.state) : null;
+    let source = "theo cảm biến";
+    if (!costId && used !== null) {
+      const { price_tiers: tiers, vat } = this._state("ecost_monthly").attributes;
+      if (tiers && tiers.length) cost = calcCost(used, tiers, vat);
+      source = "tự tính theo bậc giá";
+    }
+    const unit = (energy && energy.attributes.unit_of_measurement) || "kWh";
+    const name = (energy && energy.attributes.friendly_name) || energyId;
+
+    return `
+      <div class="section">Tạm tính theo cảm biến</div>
+      <div class="small muted center">${esc(name)}${energy ? ` | ${esc(formatTimestamp(energy.last_updated))}` : " | không tìm thấy entity"}</div>
+      <div class="stats two">
+        <div><div class="label">Sản lượng</div><div class="value accent">${used === null ? "-" : `${kwh(used)} ${esc(unit)}`}</div></div>
+        <div><div class="label">Tiền điện (gồm VAT)</div><div class="value cost">${cost === null ? "-" : `${money(cost)} đ`}</div></div>
+      </div>
+      <div class="small muted center"><i>Tiền điện ${source}</i></div>`;
   }
 
   _renderBill(bills) {
@@ -359,6 +401,8 @@ const STYLES = `
   .section { margin: 4px 0 2px; font-weight: bold; color: #009688; text-align: center; text-transform: uppercase; font-size: 13px; }
   .center { text-align: center; }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 4px; text-align: center; }
+  .stats.two { grid-template-columns: repeat(2, 1fr); }
+  .stats .value.cost { color: #ff9800; }
   .stats > div { padding: 6px 2px; border-radius: 6px; background-color: rgba(127, 127, 127, 0.08); }
   .label { font-size: 11px; color: var(--secondary-text-color); }
   .stats .value { font-size: 15px; font-weight: bold; color: var(--primary-text-color); }
@@ -642,6 +686,9 @@ const EDITOR_LABELS = {
   qr_image_entity: "Entity ảnh QR thanh toán (tùy chọn)",
   show_refresh: "Nút làm mới",
   show_current: "Kỳ hiện tại (tạm tính)",
+  show_meter: "Tạm tính theo cảm biến",
+  meter_energy_entity: "Cảm biến điện theo tháng (kWh, tùy chọn)",
+  meter_cost_entity: "Cảm biến tiền điện sau VAT (để trống: tự tính)",
   show_price_tiers: "Bậc giá điện",
   show_daily: "Tiêu thụ 10 ngày",
   show_index: "Chỉ số tổng",
@@ -690,14 +737,16 @@ class CardEditor extends HTMLElement {
 }
 
 class BillCardEditor extends CardEditor {
-  static defaults = { show_refresh: true, show_current: true, show_price_tiers: true };
+  static defaults = { show_refresh: true, show_current: true, show_meter: true, show_price_tiers: true };
 
   static schema(hass) {
     return [
       codeField(hass),
       { name: "title", selector: { text: {} } },
       { name: "qr_image_entity", selector: { entity: { domain: "image" } } },
-      toggles(["show_current", "show_price_tiers", "show_refresh"]),
+      { name: "meter_energy_entity", selector: { entity: { domain: "sensor" } } },
+      { name: "meter_cost_entity", selector: { entity: { domain: "sensor" } } },
+      toggles(["show_meter", "show_current", "show_price_tiers", "show_refresh"]),
     ];
   }
 }
