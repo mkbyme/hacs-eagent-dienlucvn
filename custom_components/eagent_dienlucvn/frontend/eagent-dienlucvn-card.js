@@ -335,7 +335,7 @@ class EAgentDienlucvnCard extends HTMLElement {
 
   /** Bậc giá điện sinh hoạt, kèm số kWh kỳ hiện tại rơi vào từng bậc. */
   _renderPriceTiers() {
-    const { price_tiers: tiers, vat } = this._state("ecost_monthly").attributes;
+    const { price_tiers: tiers, vat, price_effective_from: since } = this._state("ecost_monthly").attributes;
     if (!tiers || !tiers.length) return "";
     const used = num(this._state("econ_monthly").state) ?? 0;
     const rows = tiers.map((t, i) => {
@@ -358,7 +358,7 @@ class EAgentDienlucvnCard extends HTMLElement {
           ${rows}
         </table>
         <div class="note">
-          * Giá chưa gồm thuế GTGT${vat != null ? ` (${esc(vat)}%)` : ""}; tiền điện tạm tính dùng bảng giá này.
+          * Giá chưa gồm thuế GTGT${vat != null ? ` (${esc(vat)}%)` : ""}${since ? `, áp dụng từ ${esc(since)}` : ""}; tiền điện tạm tính dùng bảng giá này.
           Nguồn: <a href="${PRICE_TABLE_URL}" target="_blank" rel="noopener noreferrer">EVN Hà Nội — Giá bán điện</a>.
         </div>
       </details>`;

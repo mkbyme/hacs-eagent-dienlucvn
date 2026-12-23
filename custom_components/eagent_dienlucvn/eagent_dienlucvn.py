@@ -1,7 +1,7 @@
 """eAgent EVN API client."""
 
 import base64
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 import json
 import logging
 import time
@@ -44,7 +44,7 @@ from .const import (
     URL_LAST_BILL,
     URL_LOGIN,
     URL_SUBSCRIBE_LIST,
-    VIETNAM_ECOST_STAGES,
+    VIETNAM_ECOST_SCHEDULE,
     VIETNAM_ECOST_VAT,
 )
 
@@ -347,18 +347,19 @@ def _format_result(
         "status": CONF_SUCCESS,
         ID_ECON_DAILY_NEW: {"value": econ_daily_new, "info": _date_label(to_date)},
         ID_ECOST_DAILY_NEW: {
-            "value": _calc_ecost(econ_daily_new),
+            "value": _calc_ecost(econ_daily_new, to_date),
             "info": _date_label(to_date),
         },
         ID_ECON_DAILY_OLD: {"value": econ_daily_old, "info": _date_label(prev_date)},
         ID_ECOST_DAILY_OLD: {
-            "value": _calc_ecost(econ_daily_old),
+            "value": _calc_ecost(econ_daily_old, prev_date),
             "info": _date_label(prev_date),
         },
         ID_ECON_MONTHLY: {"value": econ_monthly},
         ID_ECOST_MONTHLY: {
-            "value": _calc_ecost(econ_monthly),
-            "price_tiers": _price_tiers(),
+            "value": _calc_ecost(econ_monthly, to_date),
+            "price_tiers": _price_tiers(to_date),
+            "price_effective_from": _price_effective_from(to_date),
             "vat": VIETNAM_ECOST_VAT,
         },
         ID_ECON_TOTAL_NEW: {
@@ -448,9 +449,23 @@ def _consumption_for(entry: dict, prev: dict) -> float:
     return consumption
 
 
-def _price_tiers() -> list[dict]:
-    """Tiered pricing table as a list, exported for the Lovelace card."""
-    stages = list(VIETNAM_ECOST_STAGES.items())
+def _price_schedule(day: date) -> tuple[date, dict[int, int]]:
+    """Return the (effective date, stages) pricing table in force on `day`."""
+    for effective, stages in VIETNAM_ECOST_SCHEDULE:
+        if day >= effective:
+            return effective, stages
+    return VIETNAM_ECOST_SCHEDULE[-1]
+
+
+def _price_effective_from(day: date) -> str | None:
+    """Effective date (DD/MM/YYYY) of the pricing table in force on `day`."""
+    effective, _ = _price_schedule(day)
+    return None if effective == date.min else effective.strftime("%d/%m/%Y")
+
+
+def _price_tiers(day: date) -> list[dict]:
+    """Tiered pricing table in force on `day`, exported for the Lovelace card."""
+    stages = list(_price_schedule(day)[1].items())
     return [
         {
             "from": start,
@@ -461,21 +476,22 @@ def _price_tiers() -> list[dict]:
     ]
 
 
-def _calc_ecost(kwh: float) -> str:
-    """Calculate electricity cost using Vietnamese tiered pricing."""
+def _calc_ecost(kwh: float, day: date) -> str:
+    """Calculate electricity cost using the Vietnamese tiered pricing in force on `day`."""
+    stages = _price_schedule(day)[1]
     total_price = 0.0
-    e_stage_list = list(VIETNAM_ECOST_STAGES.keys())
+    e_stage_list = list(stages.keys())
 
     for index, e_stage in enumerate(e_stage_list):
         if kwh < e_stage:
             break
         if e_stage == e_stage_list[-1]:
-            total_price += (kwh - e_stage) * VIETNAM_ECOST_STAGES[e_stage]
+            total_price += (kwh - e_stage) * stages[e_stage]
         else:
             next_stage = e_stage_list[index + 1]
             total_price += (
                 (next_stage - e_stage) if kwh > next_stage else (kwh - e_stage)
-            ) * VIETNAM_ECOST_STAGES[e_stage]
+            ) * stages[e_stage]
 
     total_price = int(round((total_price / 100) * (100 + VIETNAM_ECOST_VAT)))
     return str(total_price)

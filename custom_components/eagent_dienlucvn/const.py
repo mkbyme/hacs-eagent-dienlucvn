@@ -1,6 +1,6 @@
 """Constants for the eAgent EVN integration."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 DEFAULT_SCAN_INTERVAL_HOURS = 3
 DEFAULT_SCAN_INTERVAL = timedelta(hours=DEFAULT_SCAN_INTERVAL_HOURS)
@@ -60,12 +60,30 @@ STATUS_ONLINE = "online"
 STATUS_OFFLINE = "offline"
 
 VIETNAM_ECOST_VAT = 8  # in %
-VIETNAM_ECOST_STAGES = {
-    # kWh : VND/kWh
-    0: 1984,
-    50: 2050,
-    100: 2380,
-    200: 2998,
-    300: 3350,
-    400: 3460,
-}
+# Biểu giá bán lẻ điện sinh hoạt theo ngày hiệu lực, mới nhất trước.
+# Mỗi bảng: kWh bắt đầu bậc : VND/kWh (chưa VAT).
+VIETNAM_ECOST_SCHEDULE = [
+    # QĐ 2892/QĐ-BCT — thang 5 bậc
+    (
+        date(2026, 10, 31),
+        {
+            0: 1901,
+            100: 2289,
+            200: 2894,
+            400: 3456,
+            700: 3844,
+        },
+    ),
+    # Thang 6 bậc cũ
+    (
+        date.min,
+        {
+            0: 1984,
+            50: 2050,
+            100: 2380,
+            200: 2998,
+            300: 3350,
+            400: 3460,
+        },
+    ),
+]

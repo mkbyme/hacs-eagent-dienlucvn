@@ -252,16 +252,19 @@ action:
 {{ state_attr('sensor.{ma_khach_hang}_econ_total_new', 'history')[0]['consumption'] }} kWh
 ```
 
-## Giá bán lẻ điện (sinh hoạt, có VAT 8%)
+## Giá bán lẻ điện (sinh hoạt, chưa gồm VAT 8%)
+
+Áp dụng từ **31/10/2026** ([QĐ 2892/QĐ-BCT](https://evnhanoi.vn/assets/FileUpload/TaiLieuGiaBanDien/2_Q%C4%90-BCT_2026_2892.pdf)) — thang 5 bậc:
 
 | Bậc | Mức tiêu thụ (kWh) | Giá (VNĐ/kWh) |
 |---|---|---|
-| 1 | 0 – 50 | 1.984 |
-| 2 | 51 – 100 | 2.050 |
-| 3 | 101 – 200 | 2.380 |
-| 4 | 201 – 300 | 2.998 |
-| 5 | 301 – 400 | 3.350 |
-| 6 | 401+ | 3.460 |
+| 1 | 0 – 100 | 1.901 |
+| 2 | 101 – 200 | 2.289 |
+| 3 | 201 – 400 | 2.894 |
+| 4 | 401 – 700 | 3.456 |
+| 5 | 701+ | 3.844 |
+
+Ngày đọc chỉ số trước 31/10/2026 vẫn tính theo thang 6 bậc cũ (1.984 / 2.050 / 2.380 / 2.998 / 3.350 / 3.460 cho các mốc 0–50 / 51–100 / 101–200 / 201–300 / 301–400 / 401+).
 
 > Xem biểu giá chính thức tại [evn.com.vn](https://www.evn.com.vn/c3/evn-va-khach-hang/Bieu-gia-ban-le-dien-9-79.aspx).
 

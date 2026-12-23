@@ -42,7 +42,7 @@ There is no GitHub Action for releases anymore — `.github/workflows/release.ym
 | `sensor.py` | `EVNDevice` (coordinator wrapper) + `EVNSensor` (CoordinatorEntity, 14 per device) |
 | `eagent_dienlucvn.py` | `EAgentAPI`: all HTTP calls, token lifecycle, data formatting (`_format_result`, `_calc_ecost`) |
 | `config_flow.py` | `ConfigFlow` (login + merchant_code resolution) + `OptionsFlowHandler` (scan_interval only) |
-| `const.py` | API URLs, sensor ID constants, config keys, `VIETNAM_ECOST_STAGES` pricing table |
+| `const.py` | API URLs, sensor ID constants, config keys, `VIETNAM_ECOST_SCHEDULE` pricing tables by effective date |
 | `types.py` | `EVNSensorEntityDescription` dataclass + `EVN_SENSORS` tuple (all 14 sensor definitions) |
 | `strings.json` / `translations/` | HA UI strings; `vi.json` and `en.json` |
 
@@ -117,7 +117,7 @@ Custom fields beyond HA's `SensorEntityDescription`:
 - `econ_total_old` ("Chỉ số đầu kỳ") = `last_bill.newIndex` — the meter reading at END of the last billed period = START of the current unbilled period.
 - `econ_monthly` = `indicators[-1].index` − `econ_total_old`.
 - `_format_bill_attrs(bill)` extracts the same fields from both `last_bill` (single bill) and `bill_list` entries (history), keeping QR code and payment info intact.
-- Tiered pricing (`VIETNAM_ECOST_STAGES` in `const.py`) + 8 % VAT applies to all `ecost_*` sensors.
+- Tiered pricing + 8 % VAT applies to all `ecost_*` sensors. `VIETNAM_ECOST_SCHEDULE` in `const.py` is a newest-first list of `(effective_date, stages)`; `_price_schedule(day)` picks the table in force on the reading date (`to_date`/`prev_date`). From 31/10/2026: 5 tiers (QĐ 2892/QĐ-BCT); before: the old 6 tiers. Add new price changes at the top.
 - `EVNDevice._data` is only replaced on a successful fetch; on failure the previous data is kept so sensors retain their last state. Only `latest_update` and `connection_status` are rewritten on every attempt.
 - Sensors are unavailable only until the first successful fetch (or when their value is `None`); `always_available=True` on a description bypasses the success check.
 
@@ -128,7 +128,7 @@ Custom fields beyond HA's `SensorEntityDescription`:
 | `payment_status` | `customer_name`, `address`, `phone`, `meter`, `station`, `new_code` |
 | `bill_amount` | `period`, `issue_date`, `from/to_date`, `consumption_kwh`, `amount_before_tax`, `tax`, `bill_type`, `order_code`, `bank`, `qr_code` + `history` list |
 | `econ_total_new` | `meter_no` + `history` list (10 days: `{date, index, consumption}`) |
-| `ecost_monthly` | `price_tiers` (`[{from, to, price}]` from `VIETNAM_ECOST_STAGES`, `to: null` on the last tier) + `vat`; the bill card renders its price-tier table from these |
+| `ecost_monthly` | `price_tiers` (`[{from, to, price}]` from the table in force on `to_date`, `to: null` on the last tier) + `vat` + `price_effective_from` (`DD/MM/YYYY`, null for the oldest table); the bill card renders its price-tier table from these |
 
 ## Config Entry Data
 
