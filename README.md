@@ -190,11 +190,11 @@ Thẻ biểu đồ cần [apexcharts-card](https://github.com/RomRider/apexchart
 >
 > Sau khi cập nhật integration, nếu card chưa đổi hãy tải lại trang (Ctrl+F5) để xóa cache trình duyệt.
 
-## Template dashboard (tự chỉnh sửa)
+## Dashboard demo (tabbed-card)
 
-Nếu muốn tùy biến sâu hơn card có sẵn, file [`charts/dashboard_evn.yaml`](charts/dashboard_evn.yaml) chứa template tương đương: thẻ hóa đơn dạng "tờ hóa đơn" + nút cập nhật + 4 biểu đồ dạng tab (cần [apexcharts-card](https://github.com/RomRider/apexcharts-card), [tabbed-card](https://github.com/kinghat/tabbed-card), [bubble-card](https://github.com/Clooos/Bubble-Card)).
+File [`charts/dashboard_evn.yaml`](charts/dashboard_evn.yaml) là ví dụ gom 2 card có sẵn vào [tabbed-card](https://github.com/kinghat/tabbed-card): tab **Hóa đơn** (`eagent-dienlucvn-card`) và tab **Biểu đồ** (`eagent-dienlucvn-chart-card`, cần [apexcharts-card](https://github.com/RomRider/apexcharts-card)).
 
-**Cách dùng**: Thay `CUSTOMER_CODE` trong file bằng mã khách hàng của bạn (viết thường), sau đó dán nội dung vào Lovelace dạng **Manual card**.
+**Cách dùng**: dán nội dung vào Lovelace dạng **Manual card**. `customer_code` để trống thì card tự dò (khi chỉ có 1 tài khoản); có nhiều tài khoản thì bỏ comment và ghi mã khách hàng (viết thường).
 
 ### Xem trước
 

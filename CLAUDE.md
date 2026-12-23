@@ -138,4 +138,4 @@ Stored keys: `username`, `password`, `customer_code`, `merchant_code`, `scan_int
 
 ## Lovelace Charts
 
-`charts/` contains `dashboard_evn.yaml` (the editable dashboard template) and preview images. Replace `CUSTOMER_CODE` (lowercase) with the actual customer code.
+`charts/` contains `dashboard_evn.yaml` (a short demo: `custom:tabbed-card` with two tabs — `eagent-dienlucvn-card` and `eagent-dienlucvn-chart-card`) and preview images. `customer_code` is optional (auto-detected when there is a single account).

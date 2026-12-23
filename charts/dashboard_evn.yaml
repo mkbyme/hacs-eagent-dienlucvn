@@ -1,284 +1,38 @@
-# Dashboard EVN tổng hợp — dán vào Lovelace dạng "Manual card"
-# Thay toàn bộ CUSTOMER_CODE bằng mã khách hàng thực tế (chữ thường), ví dụ: a3146tl11
+# Dashboard EVN demo — dán vào Lovelace dạng "Manual card"
 #
-# Không muốn chép template? Integration đã kèm sẵn 2 card:
-#   type: custom:eagent-dienlucvn-card         # hóa đơn
-#   type: custom:eagent-dienlucvn-chart-card   # biểu đồ
+# Gom 2 card có sẵn của integration vào tabbed-card:
+#   - Tab "Hóa đơn":  custom:eagent-dienlucvn-card       (hóa đơn theo kỳ, bậc giá, nút làm mới)
+#   - Tab "Biểu đồ":  custom:eagent-dienlucvn-chart-card (tiêu thụ 10 ngày, chỉ số tổng, điện & tiền theo tháng)
 #
+# Hai card do integration tự nạp, không cần khai báo resource.
 # Yêu cầu (HACS → Frontend):
-#   - apexcharts-card  — 4 biểu đồ
-#   - tabbed-card      — gom 4 biểu đồ thành tab (https://github.com/kinghat/tabbed-card)
-#   - bubble-card      — nút cập nhật trạng thái
+#   - tabbed-card      — gom 2 card thành tab (https://github.com/kinghat/tabbed-card)
+#   - apexcharts-card  — cho card biểu đồ (https://github.com/RomRider/apexcharts-card)
 #
-# Thẻ hóa đơn hiển thị mã QR từ entity image.qrcode_hoa_don_dien (tự tạo, tùy chọn).
+# customer_code: bỏ trống để tự dò (khi chỉ có 1 tài khoản), hoặc ghi mã khách hàng (chữ thường).
 
-square: false
-type: grid
-cards:
-  - type: markdown
-    title: 🧾 HÓA ĐƠN TIỀN ĐIỆN EVN
-    content: |-
-      <div style="padding: 10px; border: 1px dashed #777; border-radius: 8px;">
-
-      <div style="text-align: center;">
-        <h3 style="margin: 0;">TỔNG CÔNG TY ĐIỆN LỰC</h3>
-        <div style="font-size: 13px;">Mã điểm đo: <b>{{ state_attr("sensor.CUSTOMER_CODE_payment_status", "meter") }}</b> (Sảnh - {{ states("sensor.CUSTOMER_CODE_connection_status") }})</div>
-      </div>
-      <br/>
-
-      <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-        <tr>
-          <td colspan="2" style="padding: 4px 0;"><b>Từ ngày:</b> {{ states('sensor.CUSTOMER_CODE_from_date') }}</td>
-          <td colspan="2" style="text-align: right; padding: 4px 0;"><b>Đến ngày:</b> {{ states('sensor.CUSTOMER_CODE_to_date') }}</td>
-        </tr>
-        <tr style="border-bottom: 1px solid #555;">
-          <td colspan="2" style="padding: 4px 0 10px 0;"><b>Trạng thái:</b> 
-            <span style="color: {% if is_state('sensor.CUSTOMER_CODE_payment_status', 'Đã thanh toán') %} #4CAF50 {% else %} #FF9800 {% endif %}; font-weight: bold;">
-              {{ states('sensor.CUSTOMER_CODE_payment_status') }}
-            </span>
-          </td>
-          <td colspan="2" style="text-align: right; padding: 4px 0 10px 0; font-size: 11px;">
-            <i>Cập nhật: {{ as_timestamp(states('sensor.CUSTOMER_CODE_latest_update')) | timestamp_custom('%d/%m/%Y %H:%M') }}</i>
-          </td>
-        </tr>
-
-        <!-- THÔNG TIN CHỈ SỐ LƯỚI ĐIỆN THEO DÕI HÀNG NGÀY -->
-        <tr style="font-weight: bold; background-color: rgba(255,255,255,0.1);">
-          <th style="text-align: left; padding: 6px;">Hạng mục</th>
-          <th style="text-align: right; padding: 6px; width: 20%;">Cũ</th>
-          <th style="text-align: right; padding: 6px; width: 20%;">Mới</th>
-          <th style="text-align: right; padding: 6px; width: 25%;">Sản lượng</th>
-        </tr>
-
-        <tr style="border-bottom: 1px dashed #555;">
-          <td style="padding: 8px 6px;"><b>Chỉ số tổng</b></td>
-          <td style="text-align: right;">{{ states('sensor.CUSTOMER_CODE_econ_total_old') }}</td>
-          <td style="text-align: right;">{{ states('sensor.CUSTOMER_CODE_econ_total_new') }}</td>
-          <td style="text-align: right; color: #03A9F4; font-weight: bold;">{{ states('sensor.CUSTOMER_CODE_econ_monthly') }}</td>
-        </tr>
-
-        {% set history = state_attr("sensor.CUSTOMER_CODE_econ_total_new", "history") %}
-        {% if history is not none and history | length >= 2 %}
-          {% set today = history[-1] %}
-          {% set today_new = today.index | float(0) %}
-          {% set today_old = today_new - (today.consumption | float(0)) %}
-          {% set yesterday = history[-2] %}
-          {% set yesterday_new = yesterday.index | float(0) %}
-          {% set yesterday_old = yesterday_new - (yesterday.consumption | float(0)) %}
-        {% else %}
-          {% set today_old, today_new, yesterday_old, yesterday_new = '-', '-', '-', '-' %}
-        {% endif %}
-
-        <tr style="border-bottom: 1px dashed #555; font-size: 12px;">
-          <td style="padding: 6px 6px 6px 15px;">• Hôm kia</td>
-          <td style="text-align: right;">{{ yesterday_old | round(2) if yesterday_old != '-' else '-' }}</td>
-          <td style="text-align: right;">{{ yesterday_new | round(2) if yesterday_new != '-' else '-' }}</td>
-          <td style="text-align: right;">{{ states('sensor.CUSTOMER_CODE_econ_daily_old') }} kWh</td>
-        </tr>
-        <tr style="border-bottom: 1px solid #555; font-size: 12px;">
-          <td style="padding: 6px 6px 6px 15px;">• Hôm qua</td>
-          <td style="text-align: right;">{{ today_old | round(2) if today_old != '-' else '-' }}</td>
-          <td style="text-align: right;">{{ today_new | round(2) if today_new != '-' else '-' }}</td>
-          <td style="text-align: right;">{{ states('sensor.CUSTOMER_CODE_econ_daily_new') }} kWh</td>
-        </tr>
-
-        <tr>
-          <td colspan="2" style="padding: 10px 6px 4px 6px;">Tiền điện hôm kia:</td>
-          <td colspan="2" style="text-align: right; padding: 10px 6px 4px 6px;">{{ "{:,.0f}".format(states('sensor.CUSTOMER_CODE_ecost_daily_old') | float(0)) }} VNĐ</td>
-        </tr>
-        <tr>
-          <td colspan="2" style="padding: 4px 6px;">Tiền điện hôm qua:</td>
-          <td colspan="2" style="text-align: right; padding: 4px 6px;">{{ "{:,.0f}".format(states('sensor.CUSTOMER_CODE_ecost_daily_new') | float(0)) }} VNĐ</td>
-        </tr>
-        <tr style="border-bottom: 2px solid #f44336;">
-          <td colspan="2" style="padding: 4px 6px 10px 6px;">Tiền tháng này (tạm tính):</td>
-          <td colspan="2" style="text-align: right; padding: 4px 6px 10px 6px; color: #FF9800;">{{ "{:,.0f}".format(states('sensor.CUSTOMER_CODE_ecost_monthly') | float(0)) }} VNĐ</td>
-        </tr>
-
-        <!-- THÔNG TIN CHỈ SỐ VÀ CHI TIẾT HÓA ĐƠN ĐỊNH KỲ -->
-        {% set bill_sensor = 'sensor.CUSTOMER_CODE_bill_amount' %}
-        <tr style="font-weight: bold; background-color: rgba(0,150,136,0.15);">
-          <td colspan="4" style="padding: 6px; color: #009688;">Chi tiết Hóa đơn Kỳ {{ state_attr(bill_sensor, 'period') }}</td>
-        </tr>
-        <tr>
-          <td style="padding: 4px 6px;">Chỉ số cũ:</td>
-          <td style="text-align: right;"><b>{{ state_attr(bill_sensor, 'old_index') }}</b></td>
-          <td style="padding: 4px 6px;">Chỉ số mới:</td>
-          <td style="text-align: right;"><b>{{ state_attr(bill_sensor, 'new_index') }}</b></td>
-        </tr>
-        <tr style="border-bottom: 1px dashed #555;">
-          <td colspan="2" style="padding: 4px 6px;">Tổng tiêu thụ:</td>
-          <td colspan="2" style="text-align: right; padding: 4px 6px; font-weight: bold; color: #03A9F4;">
-            {{ state_attr(bill_sensor, 'consumption_kwh') }} kWh
-          </td>
-        </tr>
-
-        <!-- CÁC THÔNG TIN THANH TOÁN (TỰ ĐỘNG ẨN KHI ĐÃ THANH TOÁN) -->
-        {% if not is_state('sensor.CUSTOMER_CODE_payment_status', 'Đã thanh toán') %}
-        <tr>
-          <td colspan="2" style="padding: 6px 6px 2px 6px; color: #bbb;">Tiền trước thuế:</td>
-          <td colspan="2" style="text-align: right; padding: 6px 6px 2px 6px;">
-            {{ "{:,.0f}".format(state_attr(bill_sensor, 'amount_before_tax') | float(0)) }} VNĐ
-          </td>
-        </tr>
-        <tr>
-          <td colspan="2" style="padding: 2px 6px 6px 6px; color: #bbb;">Thuế VAT:</td>
-          <td colspan="2" style="text-align: right; padding: 2px 6px 6px 6px;">
-            {{ "{:,.0f}".format(state_attr(bill_sensor, 'tax') | float(0)) }} VNĐ
-          </td>
-        </tr>
-        <tr style="border-top: 1px solid #f44336;">
-          <td colspan="2" style="padding: 10px 6px; font-size: 15px; font-weight: bold; color: #f44336;">
-            HÓA ĐƠN THÁNG NÀY (Cần thanh toán):
-          </td>
-          <td colspan="2" style="text-align: right; padding: 10px 6px; font-size: 16px; font-weight: bold; color: #f44336;">
-            {{ "{:,.0f}".format(states(bill_sensor) | float(0)) }} VNĐ
-          </td>
-        </tr>
-        {% endif %}
-      </table>
-
-      <!-- KHỐI MÃ QR CODE (CÙNG ĐIỀU KIỆN ẨN) -->
-      {% if not is_state('sensor.CUSTOMER_CODE_payment_status', 'Đã thanh toán') %}
-        <br/>
-        <div style="text-align: center;">
-          <b>Mã QR Thanh toán: {{ "{:,.0f}".format(states(bill_sensor) | float(0)) }} VNĐ</b>
-          <br/><br/>
-          <img src="{{ state_attr('image.qrcode_hoa_don_dien', 'entity_picture') }}" style="max-width: 220px; border-radius: 4px;"/>
-        </div>
-      {% endif %}
-
-      </div>
-  - type: custom:bubble-card
-    card_type: button
-    button_type: switch
-    entity: button.CUSTOMER_CODE_refresh
-    name: Cập nhật trạng thái
-    force_icon: false
-    state_content: last_changed
-  - type: custom:tabbed-card
-    options:
-      defaultTabIndex: 0
-    tabs:
-      - attributes:
-          label: 10 ngày
-          icon: mdi:lightning-bolt
-        card:
-          type: custom:apexcharts-card
-          graph_span: 10d
-          header:
-            show: true
-            title: Tiêu thụ điện 10 ngày
-            show_states: true
-          series:
-            - entity: sensor.CUSTOMER_CODE_econ_total_new
-              name: Tiêu thụ (kWh)
-              type: column
-              color: var(--primary-color)
-              data_generator: |
-                // Chuyển đổi định dạng ngày DD/MM/YYYY sang YYYY-MM-DD để Javascript hiểu đúng
-                return (entity.attributes.history || []).map((item) => {
-                  const parts = item.date.split('/');
-                  const formattedDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
-                  return [new Date(formattedDate).getTime(), item.consumption];
-                });
-      - attributes:
-          label: Chỉ số
-          icon: mdi:counter
-        card:
-          type: custom:apexcharts-card
-          graph_span: 10d
-          header:
-            show: true
-            title: Chỉ số công tơ điện 10 ngày
-            show_states: true
-          series:
-            - entity: sensor.CUSTOMER_CODE_econ_total_new
-              name: Chỉ số (Index)
-              type: area
-              color: var(--primary-color)
-              data_generator: |
-                return (entity.attributes.history || []).map((item) => {
-                  const parts = item.date.split('/');
-                  const formattedDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
-                  return [new Date(formattedDate).getTime(), item.index];
-                });
-      - attributes:
-          label: Hóa đơn
-          icon: mdi:cash
-        card:
-          type: custom:apexcharts-card
-          graph_span: 180d
-          header:
-            show: true
-            title: Hóa đơn theo tháng
-            show_states: true
-          series:
-            - entity: sensor.CUSTOMER_CODE_bill_amount
-              name: Tổng tiền (sau VAT)
-              type: column
-              color: var(--primary-color)
-              data_generator: |
-                // 1. Lấy mảng lịch sử cũ và đảo ngược chuỗi thời gian
-                const history = entity.attributes.history || [];
-                const sortedHistory = [...history].reverse();
-
-                // 2. Chuyển lịch sử thành định dạng ApexCharts [Thời gian, Giá trị]
-                const chartData = sortedHistory.map((item) => {
-                  const parts = item.from_date.split('/');
-                  const formattedDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
-                  const totalAmount = (item.amount_before_tax || 0) + (item.tax || 0);
-                  return [new Date(formattedDate).getTime(), totalAmount];
-                });
-
-                // 3. Thêm tiền tạm tính kỳ hiện tại (đã gồm thuế) vào cuối biểu đồ
-                const current = hass.states['sensor.CUSTOMER_CODE_ecost_monthly'];
-                const currentMonthMoney = parseFloat(current ? current.state : NaN);
-                if (!isNaN(currentMonthMoney) && currentMonthMoney > 0) {
-                  chartData.push([new Date().getTime(), currentMonthMoney]);
-                }
-                return chartData;
-          apex_config:
-            xaxis:
-              labels:
-                format: MM/yyyy
-      - attributes:
-          label: Sản lượng
-          icon: mdi:chart-bar
-        card:
-          type: custom:apexcharts-card
-          graph_span: 180d
-          header:
-            show: true
-            title: Sản lượng điện tiêu thụ theo tháng
-            show_states: true
-          series:
-            - entity: sensor.CUSTOMER_CODE_bill_amount
-              name: Điện năng tiêu thụ
-              unit: ' kWh'
-              type: column
-              color: var(--primary-color)
-              data_generator: |
-                // 1. Lấy mảng lịch sử cũ và đảo ngược chuỗi thời gian
-                const history = entity.attributes.history || [];
-                const sortedHistory = [...history].reverse();
-
-                // 2. Chuyển lịch sử thành định dạng ApexCharts [Thời gian, Giá trị]
-                const chartData = sortedHistory.map((item) => {
-                  const parts = item.from_date.split('/');
-                  const formattedDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
-                  return [new Date(formattedDate).getTime(), item.consumption_kwh];
-                });
-
-                // 3. Thêm sản lượng kỳ hiện tại vào cuối biểu đồ
-                const current = hass.states['sensor.CUSTOMER_CODE_econ_monthly'];
-                const currentMonthKwh = parseFloat(current ? current.state : NaN);
-                if (!isNaN(currentMonthKwh) && currentMonthKwh > 0) {
-                  chartData.push([new Date().getTime(), currentMonthKwh]);
-                }
-                return chartData;
-          apex_config:
-            xaxis:
-              labels:
-                format: MM/yyyy
-columns: 1
+type: custom:tabbed-card
+options:
+  defaultTabIndex: 0
+tabs:
+  - attributes:
+      label: Hóa đơn
+      icon: mdi:receipt-text-outline
+    card:
+      type: custom:eagent-dienlucvn-card
+      # customer_code: a3146tl11
+      title: HÓA ĐƠN TIỀN ĐIỆN
+      show_current: true
+      show_price_tiers: true
+      show_refresh: true
+      # qr_image_entity: image.qrcode_hoa_don_dien   # ảnh QR thanh toán (tùy chọn)
+  - attributes:
+      label: Biểu đồ
+      icon: mdi:chart-bar
+    card:
+      type: custom:eagent-dienlucvn-chart-card
+      # customer_code: a3146tl11
+      show_daily: true      # Tiêu thụ 10 ngày
+      show_index: true      # Chỉ số tổng
+      show_monthly: true    # Điện & tiền theo tháng
+      default_tab: daily    # daily | index | monthly
