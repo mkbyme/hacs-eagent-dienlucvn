@@ -155,28 +155,38 @@ Vào **Settings → Devices & Services → eAgent Điện lực Việt Nam → C
 
 ## Card dashboard có sẵn
 
-Integration kèm sẵn một Lovelace card, **tự nạp vào frontend** khi HA khởi động (không cần thêm resource, không cần chép template). Card gồm: thẻ hóa đơn, nút cập nhật và 4 biểu đồ gom thành tab.
+Integration kèm sẵn 2 Lovelace card, **tự nạp vào frontend** khi HA khởi động (không cần thêm resource, không cần chép template). Vào dashboard → **Thêm thẻ** → tìm **eAgent Điện lực**, hoặc dùng YAML.
 
-Vào dashboard → **Thêm thẻ** → tìm **eAgent Điện lực Việt Nam**, hoặc dùng YAML:
+### Thẻ hóa đơn — `eagent-dienlucvn-card`
+
+Kỳ hiện tại (chỉ số đầu kỳ/hiện tại, sản lượng, tiền tạm tính, hôm qua/hôm kia) và hóa đơn từng kỳ — bấm ‹ › để xem lại các kỳ trước (tối đa 12 kỳ), có so sánh với kỳ trước và nút làm mới dữ liệu.
 
 ```yaml
 type: custom:eagent-dienlucvn-card
 # customer_code: a3146tl11                  # tùy chọn — tự dò nếu chỉ có 1 tài khoản
-# qr_image_entity: image.qrcode_hoa_don_dien # tùy chọn — ảnh QR thanh toán
-# title: 🧾 HÓA ĐƠN TIỀN ĐIỆN EVN
-# show_bill: true
+# qr_image_entity: image.qrcode_hoa_don_dien # tùy chọn — ảnh QR, chỉ hiện khi chưa thanh toán
+# title: HÓA ĐƠN TIỀN ĐIỆN
+# show_current: true                        # khối "Kỳ hiện tại (tạm tính)"
 # show_refresh: true
-# show_charts: true
 ```
 
-Cần cài qua HACS → Frontend:
+### Thẻ biểu đồ — `eagent-dienlucvn-chart-card`
 
-| Card | Bắt buộc? | Nếu thiếu |
-|---|---|---|
-| [apexcharts-card](https://github.com/RomRider/apexcharts-card) | Có (cho biểu đồ) | Biểu đồ báo lỗi |
-| [tabbed-card](https://github.com/kinghat/tabbed-card) | Không | 4 biểu đồ hiển thị xếp chồng |
-| [bubble-card](https://github.com/Clooos/Bubble-Card) | Không | Dùng thẻ `tile` có sẵn của HA |
+3 biểu đồ dạng tab, bật/tắt từng tab được: **Tiêu thụ 10 ngày**, **Chỉ số tổng** (công tơ 10 ngày), **Điện & tiền** theo tháng (cột kWh + đường VNĐ, kỳ cuối là tạm tính).
 
+```yaml
+type: custom:eagent-dienlucvn-chart-card
+# customer_code: a3146tl11
+# show_daily: true
+# show_index: true
+# show_monthly: true
+# default_tab: daily      # daily | index | monthly
+```
+
+Thẻ biểu đồ cần [apexcharts-card](https://github.com/RomRider/apexcharts-card) (HACS → Frontend). Tab do card tự vẽ, không cần `tabbed-card`.
+
+> Từ v1.1.0, `eagent-dienlucvn-card` chỉ còn phần hóa đơn — nếu dashboard cũ đang dùng card này để xem biểu đồ, hãy thêm `eagent-dienlucvn-chart-card`.
+>
 > Sau khi cập nhật integration, nếu card chưa đổi hãy tải lại trang (Ctrl+F5) để xóa cache trình duyệt.
 
 ## Template dashboard (tự chỉnh sửa)

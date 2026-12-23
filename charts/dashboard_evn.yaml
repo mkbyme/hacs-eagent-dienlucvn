@@ -1,8 +1,9 @@
 # Dashboard EVN tổng hợp — dán vào Lovelace dạng "Manual card"
 # Thay toàn bộ CUSTOMER_CODE bằng mã khách hàng thực tế (chữ thường), ví dụ: a3146tl11
 #
-# Không muốn chép template? Integration đã kèm sẵn card tương đương:
-#   type: custom:eagent-dienlucvn-card
+# Không muốn chép template? Integration đã kèm sẵn 2 card:
+#   type: custom:eagent-dienlucvn-card         # hóa đơn
+#   type: custom:eagent-dienlucvn-chart-card   # biểu đồ
 #
 # Yêu cầu (HACS → Frontend):
 #   - apexcharts-card  — 4 biểu đồ
