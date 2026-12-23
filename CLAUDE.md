@@ -137,4 +137,4 @@ Stored keys: `username`, `password`, `customer_code`, `merchant_code`, `scan_int
 
 ## Lovelace Charts
 
-`charts/` contains ApexCharts card YAML examples. Replace `CUSTOMER_CODE` (lowercase) with the actual customer code. Requires `apexcharts-card` from HACS Frontend. `charts/dashboard_evn.yaml` combines the bill card, refresh button and the 4 charts (inside `tabbed-card`). The bundled `frontend/eagent-dienlucvn-card.js` mirrors this template — its `BILL_MARKDOWN` is copied from the YAML (QR block replaced by `<!--QR_BLOCK-->`), so keep the two in sync when editing either. The card URL carries `?v=<manifest version>`, so bump the version to bust browser caches.
+`charts/` contains `dashboard_evn.yaml` (the editable dashboard template) and preview images. Replace `CUSTOMER_CODE` (lowercase) with the actual customer code.

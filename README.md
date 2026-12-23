@@ -179,16 +179,9 @@ Cần cài qua HACS → Frontend:
 
 > Sau khi cập nhật integration, nếu card chưa đổi hãy tải lại trang (Ctrl+F5) để xóa cache trình duyệt.
 
-## Biểu đồ (ApexCharts)
+## Template dashboard (tự chỉnh sửa)
 
-Thư mục [`charts/`](charts/) chứa các file YAML mẫu dùng với card [apexcharts-card](https://github.com/RomRider/apexcharts-card) (cài qua HACS → Frontend):
-
-| File | Nội dung |
-|---|---|
-| `charts/bill_by_month.yaml` | Tiền hóa đơn theo tháng (cột) |
-| `charts/consumption_by_month.yaml` | Sản lượng kWh/tháng (cột) |
-| `charts/daily_10days.yaml` | Sản lượng kWh/ngày + chỉ số tích lũy (10 ngày gần nhất) |
-| `charts/dashboard_evn.yaml` | Dashboard tổng hợp: thẻ hóa đơn dạng "tờ hóa đơn" + nút cập nhật + 4 biểu đồ dạng tab (cần thêm [tabbed-card](https://github.com/kinghat/tabbed-card), [bubble-card](https://github.com/Clooos/Bubble-Card)) — giống card có sẵn ở trên, dùng khi muốn tự chỉnh sửa |
+Nếu muốn tùy biến sâu hơn card có sẵn, file [`charts/dashboard_evn.yaml`](charts/dashboard_evn.yaml) chứa template tương đương: thẻ hóa đơn dạng "tờ hóa đơn" + nút cập nhật + 4 biểu đồ dạng tab (cần [apexcharts-card](https://github.com/RomRider/apexcharts-card), [tabbed-card](https://github.com/kinghat/tabbed-card), [bubble-card](https://github.com/Clooos/Bubble-Card)).
 
 **Cách dùng**: Thay `CUSTOMER_CODE` trong file bằng mã khách hàng của bạn (viết thường), sau đó dán nội dung vào Lovelace dạng **Manual card**.
 
