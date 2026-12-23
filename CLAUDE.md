@@ -36,7 +36,8 @@ There is no GitHub Action for releases anymore — `.github/workflows/release.ym
 
 | File | Purpose |
 |------|---------|
-| `__init__.py` | Entry point: creates `EVNDevice` (stored in `hass.data[DOMAIN][entry_id]["device"]`), forwards `sensor` + `button` platforms |
+| `__init__.py` | Entry point: creates `EVNDevice` (stored in `hass.data[DOMAIN][entry_id]["device"]`), forwards `sensor` + `button` platforms; `async_setup` serves the bundled card and registers it via `add_extra_js_url` |
+| `frontend/eagent-dienlucvn-card.js` | `custom:eagent-dienlucvn-card` — wrapper card that builds the same config as `charts/dashboard_evn.yaml` (markdown bill + refresh + tabbed charts) via `loadCardHelpers`; auto-detects customer code; falls back to built-in cards if `tabbed-card`/`bubble-card` are missing |
 | `button.py` | `EVNRefreshButton`: manual refresh button (calls `coordinator.async_request_refresh`) |
 | `sensor.py` | `EVNDevice` (coordinator wrapper) + `EVNSensor` (CoordinatorEntity, 14 per device) |
 | `eagent_dienlucvn.py` | `EAgentAPI`: all HTTP calls, token lifecycle, data formatting (`_format_result`, `_calc_ecost`) |
@@ -136,4 +137,4 @@ Stored keys: `username`, `password`, `customer_code`, `merchant_code`, `scan_int
 
 ## Lovelace Charts
 
-`charts/` contains ApexCharts card YAML examples. Replace `CUSTOMER_CODE` (lowercase) with the actual customer code. Requires `apexcharts-card` from HACS Frontend. `charts/dashboard_evn.yaml` combines all three charts into one vertical-stack card.
+`charts/` contains ApexCharts card YAML examples. Replace `CUSTOMER_CODE` (lowercase) with the actual customer code. Requires `apexcharts-card` from HACS Frontend. `charts/dashboard_evn.yaml` combines the bill card, refresh button and the 4 charts (inside `tabbed-card`). The bundled `frontend/eagent-dienlucvn-card.js` mirrors this template — its `BILL_MARKDOWN` is copied from the YAML (QR block replaced by `<!--QR_BLOCK-->`), so keep the two in sync when editing either. The card URL carries `?v=<manifest version>`, so bump the version to bust browser caches.

@@ -153,6 +153,32 @@ Sau khi xác nhận, các sensors sẽ xuất hiện trong phần Devices.
 
 Vào **Settings → Devices & Services → eAgent Điện lực Việt Nam → Configure** để chỉnh lại chu kỳ mà không cần xóa và cài lại integration.
 
+## Card dashboard có sẵn
+
+Integration kèm sẵn một Lovelace card, **tự nạp vào frontend** khi HA khởi động (không cần thêm resource, không cần chép template). Card gồm: thẻ hóa đơn, nút cập nhật và 4 biểu đồ gom thành tab.
+
+Vào dashboard → **Thêm thẻ** → tìm **eAgent Điện lực Việt Nam**, hoặc dùng YAML:
+
+```yaml
+type: custom:eagent-dienlucvn-card
+# customer_code: a3146tl11                  # tùy chọn — tự dò nếu chỉ có 1 tài khoản
+# qr_image_entity: image.qrcode_hoa_don_dien # tùy chọn — ảnh QR thanh toán
+# title: 🧾 HÓA ĐƠN TIỀN ĐIỆN EVN
+# show_bill: true
+# show_refresh: true
+# show_charts: true
+```
+
+Cần cài qua HACS → Frontend:
+
+| Card | Bắt buộc? | Nếu thiếu |
+|---|---|---|
+| [apexcharts-card](https://github.com/RomRider/apexcharts-card) | Có (cho biểu đồ) | Biểu đồ báo lỗi |
+| [tabbed-card](https://github.com/kinghat/tabbed-card) | Không | 4 biểu đồ hiển thị xếp chồng |
+| [bubble-card](https://github.com/Clooos/Bubble-Card) | Không | Dùng thẻ `tile` có sẵn của HA |
+
+> Sau khi cập nhật integration, nếu card chưa đổi hãy tải lại trang (Ctrl+F5) để xóa cache trình duyệt.
+
 ## Biểu đồ (ApexCharts)
 
 Thư mục [`charts/`](charts/) chứa các file YAML mẫu dùng với card [apexcharts-card](https://github.com/RomRider/apexcharts-card) (cài qua HACS → Frontend):
@@ -162,7 +188,7 @@ Thư mục [`charts/`](charts/) chứa các file YAML mẫu dùng với card [ap
 | `charts/bill_by_month.yaml` | Tiền hóa đơn theo tháng (cột) |
 | `charts/consumption_by_month.yaml` | Sản lượng kWh/tháng (cột) |
 | `charts/daily_10days.yaml` | Sản lượng kWh/ngày + chỉ số tích lũy (10 ngày gần nhất) |
-| `charts/dashboard_evn.yaml` | Dashboard tổng hợp: thẻ hóa đơn dạng "tờ hóa đơn" + cả 3 biểu đồ trên |
+| `charts/dashboard_evn.yaml` | Dashboard tổng hợp: thẻ hóa đơn dạng "tờ hóa đơn" + nút cập nhật + 4 biểu đồ dạng tab (cần thêm [tabbed-card](https://github.com/kinghat/tabbed-card), [bubble-card](https://github.com/Clooos/Bubble-Card)) — giống card có sẵn ở trên, dùng khi muốn tự chỉnh sửa |
 
 **Cách dùng**: Thay `CUSTOMER_CODE` trong file bằng mã khách hàng của bạn (viết thường), sau đó dán nội dung vào Lovelace dạng **Manual card**.
 
