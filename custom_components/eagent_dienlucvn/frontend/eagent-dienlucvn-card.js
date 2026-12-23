@@ -19,7 +19,7 @@
  *   show_monthly: true    # Điện & tiền theo tháng
  */
 
-const CARD_VERSION = "2.2.0";
+const CARD_VERSION = "2.2.1";
 const DOMAIN = "eagent_dienlucvn";
 const CARD_TAG = "eagent-dienlucvn-card";
 const CHART_CARD_TAG = "eagent-dienlucvn-chart-card";
@@ -252,13 +252,21 @@ class EAgentDienlucvnCard extends HTMLElement {
     const name = (energy && energy.attributes.friendly_name) || energyId;
 
     return `
-      <div class="section">Tạm tính theo cảm biến</div>
-      <div class="small muted center">${esc(name)}${energy ? ` | ${esc(formatTimestamp(energy.last_updated))}` : " | không tìm thấy entity"}</div>
-      <div class="stats two">
-        <div><div class="label">Sản lượng</div><div class="value accent">${used === null ? "-" : `${kwh(used)} ${esc(unit)}`}</div></div>
-        <div><div class="label">Tiền điện (gồm VAT)</div><div class="value cost">${cost === null ? "-" : `${money(cost)} đ`}</div></div>
-      </div>
-      <div class="small muted center"><i>Tiền điện ${source}</i></div>`;
+      <div class="meter">
+        <div class="meter-head"><ha-icon icon="mdi:home-lightning-bolt-outline"></ha-icon>Tạm tính tháng này (cảm biến)</div>
+        <div class="meter-row">
+          <span>Sản lượng tạm tính:</span>
+          <span class="accent">${used === null ? "-" : `${kwh(used)} ${esc(unit)}`}</span>
+        </div>
+        <div class="meter-row">
+          <span>Thành tiền tạm tính <span class="small">(${source}, gồm VAT)</span>:</span>
+          <b>${cost === null ? "-" : `${money(cost)} VNĐ`}</b>
+        </div>
+        <div class="meter-note">
+          ${esc(name)} — ${energy ? `cập nhật ${esc(formatTimestamp(energy.last_updated))}` : "không tìm thấy entity"}.<br/>
+          Số liệu tham khảo từ cảm biến đo tại nhà — hóa đơn EVN dựa trên chỉ số công tơ của điện lực.
+        </div>
+      </div>`;
   }
 
   _renderBill(bills) {
@@ -401,8 +409,16 @@ const STYLES = `
   .section { margin: 4px 0 2px; font-weight: bold; color: #009688; text-align: center; text-transform: uppercase; font-size: 13px; }
   .center { text-align: center; }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 4px; text-align: center; }
-  .stats.two { grid-template-columns: repeat(2, 1fr); }
-  .stats .value.cost { color: #ff9800; }
+  .meter {
+    margin: 8px 0 10px; padding: 10px 12px; border-radius: 8px;
+    background-color: rgba(33, 150, 243, 0.1); border: 1px solid rgba(33, 150, 243, 0.25);
+  }
+  .meter-head { display: flex; align-items: center; gap: 6px; font-weight: bold; margin-bottom: 6px; --mdc-icon-size: 18px; }
+  .meter-head ha-icon { color: var(--primary-color); }
+  .meter-row { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; color: var(--secondary-text-color); }
+  .meter-row b { color: var(--primary-text-color); white-space: nowrap; }
+  .meter-row .accent { white-space: nowrap; }
+  .meter-note { margin-top: 4px; font-size: 11px; font-style: italic; color: var(--secondary-text-color); }
   .stats > div { padding: 6px 2px; border-radius: 6px; background-color: rgba(127, 127, 127, 0.08); }
   .label { font-size: 11px; color: var(--secondary-text-color); }
   .stats .value { font-size: 15px; font-weight: bold; color: var(--primary-text-color); }
