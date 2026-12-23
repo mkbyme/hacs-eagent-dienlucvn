@@ -128,7 +128,7 @@ Custom fields beyond HA's `SensorEntityDescription`:
 | `payment_status` | `customer_name`, `address`, `phone`, `meter`, `station`, `new_code` |
 | `bill_amount` | `period`, `issue_date`, `from/to_date`, `consumption_kwh`, `amount_before_tax`, `tax`, `bill_type`, `order_code`, `bank`, `qr_code` + `history` list |
 | `econ_total_new` | `meter_no` + `history` list (10 days: `{date, index, consumption}`) |
-| `ecost_monthly` | `price_tiers` (`[{from, to, price}]` from the table in force on `to_date`, `to: null` on the last tier) + `vat` + `price_effective_from` (`DD/MM/YYYY`, null for the oldest table); the bill card renders its price-tier table from these |
+| `ecost_monthly` | `price_tiers` (`[{from, to, price}]` from the table in force on `to_date`, `to: null` on the last tier) + `vat` + `price_effective_from` (`DD/MM/YYYY`, null for the oldest table) + `price_schedule` (all tables newest first: `[{effective_from, tiers}]`); the bill card renders its price-tier table for the bill being viewed (`consumption_kwh`, table in force on its `to_date`) |
 
 ## Config Entry Data
 

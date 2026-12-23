@@ -19,7 +19,7 @@
  *   show_monthly: true    # Điện & tiền theo tháng
  */
 
-const CARD_VERSION = "2.2.1";
+const CARD_VERSION = "2.3.0";
 const DOMAIN = "eagent_dienlucvn";
 const CARD_TAG = "eagent-dienlucvn-card";
 const CHART_CARD_TAG = "eagent-dienlucvn-chart-card";
@@ -62,6 +62,28 @@ function calcCost(used, tiers, vat) {
     total += Math.max(0, Math.min(used, t.to ?? Infinity) - t.from) * t.price;
   }
   return Math.round((total * (100 + (num(vat) ?? 0))) / 100);
+}
+
+/** "DD/MM/YYYY" → số so sánh được (YYYYMMDD), null nếu sai định dạng. */
+function dateKey(value) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(value ?? "").trim());
+  return m ? Number(m[3]) * 10000 + Number(m[2]) * 100 + Number(m[1]) : null;
+}
+
+/**
+ * Bảng giá có hiệu lực vào ngày `day` (DD/MM/YYYY) từ attribute `price_schedule`
+ * (mới nhất trước); không có lịch sử thì dùng `price_tiers` hiện hành.
+ */
+function tiersOn(attrs, day) {
+  const schedule = attrs.price_schedule;
+  if (Array.isArray(schedule) && schedule.length) {
+    const key = dateKey(day);
+    const found = key === null
+      ? schedule[0]
+      : schedule.find((s) => s.effective_from == null || dateKey(s.effective_from) <= key) || schedule[schedule.length - 1];
+    return { tiers: found.tiers, since: found.effective_from };
+  }
+  return { tiers: attrs.price_tiers, since: attrs.price_effective_from };
 }
 
 /** Mã khách hàng (chữ thường) của mọi tài khoản eAgent đang có trong HA. */
@@ -118,6 +140,7 @@ class EAgentDienlucvnCard extends HTMLElement {
     this._config = { title: "HÓA ĐƠN TIỀN ĐIỆN", show_refresh: true, show_current: true, show_meter: true, show_price_tiers: true, ...config };
     this._code = resolveCode(this._config, this._hass);
     this._index = 0;
+    this._tiersOpen = false;
     this._lastStates = null;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this._render();
@@ -189,11 +212,13 @@ class EAgentDienlucvnCard extends HTMLElement {
           ${this._config.show_meter ? this._renderMeter() : ""}
           ${this._config.show_current ? this._renderCurrent() : ""}
           ${bills.length ? this._renderBill(bills) : `<p class="empty">Chưa có dữ liệu hóa đơn.</p>`}
-          ${this._config.show_price_tiers ? this._renderPriceTiers() : ""}
+          ${this._config.show_price_tiers ? this._renderPriceTiers(bills[this._index]) : ""}
           ${this._renderQr(bills)}
         </div>
       </ha-card>`;
 
+    const tiers = this.shadowRoot.querySelector("details.tiers");
+    if (tiers) tiers.addEventListener("toggle", () => { this._tiersOpen = tiers.open; });
     const refresh = this.shadowRoot.querySelector(".refresh");
     if (refresh) refresh.addEventListener("click", () => this._refresh(refresh));
     this.shadowRoot.querySelectorAll("[data-step]").forEach((btn) =>
@@ -333,11 +358,15 @@ class EAgentDienlucvnCard extends HTMLElement {
       </table>`;
   }
 
-  /** Bậc giá điện sinh hoạt, kèm số kWh kỳ hiện tại rơi vào từng bậc. */
-  _renderPriceTiers() {
-    const { price_tiers: tiers, vat, price_effective_from: since } = this._state("ecost_monthly").attributes;
+  /** Bậc giá điện sinh hoạt, kèm số kWh của kỳ hóa đơn đang xem rơi vào từng bậc. */
+  _renderPriceTiers(bill) {
+    const attrs = this._state("ecost_monthly").attributes;
+    // Kỳ hóa đơn đang xem; chưa có hóa đơn thì dùng kỳ hiện tại (chưa chốt).
+    const used = bill ? num(bill.consumption_kwh) ?? 0 : num(this._state("econ_monthly").state) ?? 0;
+    const { tiers, since } = bill ? tiersOn(attrs, bill.to_date) : tiersOn(attrs, this._state("to_date").state);
+    const { vat } = attrs;
     if (!tiers || !tiers.length) return "";
-    const used = num(this._state("econ_monthly").state) ?? 0;
+    const label = bill ? `Tháng ${bill.period}` : "Kỳ này";
     const rows = tiers.map((t, i) => {
       const inTier = Math.max(0, Math.min(used, t.to ?? Infinity) - t.from);
       const range = t.to == null ? `Từ ${t.from + 1} kWh trở lên` : `${t.from === 0 ? 0 : t.from + 1} – ${t.to} kWh`;
@@ -351,14 +380,14 @@ class EAgentDienlucvnCard extends HTMLElement {
     }).join("");
 
     return `
-      <details class="tiers">
-        <summary>Bậc giá điện sinh hoạt</summary>
+      <details class="tiers"${this._tiersOpen ? " open" : ""}>
+        <summary>Bậc giá điện sinh hoạt — ${esc(label)}${bill ? ` (${esc(kwh(used))} kWh)` : ""}</summary>
         <table>
-          <tr class="th"><th>Bậc</th><th>Mức sử dụng</th><th class="num">đ/kWh</th><th class="num">Kỳ này</th></tr>
+          <tr class="th"><th>Bậc</th><th>Mức sử dụng</th><th class="num">đ/kWh</th><th class="num">${esc(label)}</th></tr>
           ${rows}
         </table>
         <div class="note">
-          * Giá chưa gồm thuế GTGT${vat != null ? ` (${esc(vat)}%)` : ""}${since ? `, áp dụng từ ${esc(since)}` : ""}; tiền điện tạm tính dùng bảng giá này.
+          * Giá chưa gồm thuế GTGT${vat != null ? ` (${esc(vat)}%)` : ""}${since ? `, áp dụng từ ${esc(since)}` : ""}${bill ? "" : "; tiền điện tạm tính dùng bảng giá này"}.
           Nguồn: <a href="${PRICE_TABLE_URL}" target="_blank" rel="noopener noreferrer">EVN Hà Nội — Giá bán điện</a>.
         </div>
       </details>`;

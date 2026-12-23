@@ -360,6 +360,7 @@ def _format_result(
             "value": _calc_ecost(econ_monthly, to_date),
             "price_tiers": _price_tiers(to_date),
             "price_effective_from": _price_effective_from(to_date),
+            "price_schedule": _price_schedule_attr(),
             "vat": VIETNAM_ECOST_VAT,
         },
         ID_ECON_TOTAL_NEW: {
@@ -465,14 +466,32 @@ def _price_effective_from(day: date) -> str | None:
 
 def _price_tiers(day: date) -> list[dict]:
     """Tiered pricing table in force on `day`, exported for the Lovelace card."""
-    stages = list(_price_schedule(day)[1].items())
+    return _tiers_from_stages(_price_schedule(day)[1])
+
+
+def _tiers_from_stages(stages: dict[int, int]) -> list[dict]:
+    """Convert a stages dict into `[{from, to, price}]` (`to: None` on the last tier)."""
+    items = list(stages.items())
     return [
         {
             "from": start,
-            "to": stages[i + 1][0] if i + 1 < len(stages) else None,
+            "to": items[i + 1][0] if i + 1 < len(items) else None,
             "price": price,
         }
-        for i, (start, price) in enumerate(stages)
+        for i, (start, price) in enumerate(items)
+    ]
+
+
+def _price_schedule_attr() -> list[dict]:
+    """All pricing tables, newest first, so the card can price past bills."""
+    return [
+        {
+            "effective_from": None
+            if effective == date.min
+            else effective.strftime("%d/%m/%Y"),
+            "tiers": _tiers_from_stages(stages),
+        }
+        for effective, stages in VIETNAM_ECOST_SCHEDULE
     ]
 
 
