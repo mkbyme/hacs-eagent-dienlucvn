@@ -159,7 +159,7 @@ Integration kèm sẵn 2 Lovelace card, **tự nạp vào frontend** khi HA kh�
 
 ### Thẻ hóa đơn — `eagent-dienlucvn-card`
 
-Kỳ hiện tại (chỉ số đầu kỳ/hiện tại, sản lượng, tiền tạm tính, hôm qua/hôm kia) và hóa đơn từng kỳ — bấm ‹ › để xem lại các kỳ trước (tối đa 12 kỳ), có so sánh với kỳ trước và nút làm mới dữ liệu.
+Kỳ hiện tại (chỉ số đầu kỳ/hiện tại, sản lượng, tiền tạm tính, hôm qua/hôm kia) và hóa đơn từng kỳ — bấm ‹ › để xem lại các kỳ trước (tối đa 12 kỳ), có so sánh với kỳ trước và nút làm mới dữ liệu. Cuối thẻ có bảng **bậc giá điện sinh hoạt** (thu gọn, bấm để mở) cho biết số kWh kỳ này rơi vào từng bậc, nguồn [EVN Hà Nội](https://evnhanoi.vn/cskh/gia-ban-dien).
 
 ```yaml
 type: custom:eagent-dienlucvn-card
@@ -167,6 +167,7 @@ type: custom:eagent-dienlucvn-card
 # qr_image_entity: image.qrcode_hoa_don_dien # tùy chọn — ảnh QR, chỉ hiện khi chưa thanh toán
 # title: HÓA ĐƠN TIỀN ĐIỆN
 # show_current: true                        # khối "Kỳ hiện tại (tạm tính)"
+# show_price_tiers: true                    # bảng bậc giá điện
 # show_refresh: true
 ```
 

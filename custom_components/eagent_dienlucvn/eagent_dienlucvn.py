@@ -356,7 +356,11 @@ def _format_result(
             "info": _date_label(prev_date),
         },
         ID_ECON_MONTHLY: {"value": econ_monthly},
-        ID_ECOST_MONTHLY: {"value": _calc_ecost(econ_monthly)},
+        ID_ECOST_MONTHLY: {
+            "value": _calc_ecost(econ_monthly),
+            "price_tiers": _price_tiers(),
+            "vat": VIETNAM_ECOST_VAT,
+        },
         ID_ECON_TOTAL_NEW: {
             "value": econ_total_new,
             "info": to_date,
@@ -442,6 +446,19 @@ def _consumption_for(entry: dict, prev: dict) -> float:
         except (ValueError, TypeError):
             pass
     return consumption
+
+
+def _price_tiers() -> list[dict]:
+    """Tiered pricing table as a list, exported for the Lovelace card."""
+    stages = list(VIETNAM_ECOST_STAGES.items())
+    return [
+        {
+            "from": start,
+            "to": stages[i + 1][0] if i + 1 < len(stages) else None,
+            "price": price,
+        }
+        for i, (start, price) in enumerate(stages)
+    ]
 
 
 def _calc_ecost(kwh: float) -> str:

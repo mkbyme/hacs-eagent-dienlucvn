@@ -7,6 +7,7 @@
  *   type: custom:eagent-dienlucvn-card         # hóa đơn (xem từng kỳ)
  *   customer_code: a3146tl11                   # tùy chọn, tự dò nếu chỉ có 1 tài khoản
  *   qr_image_entity: image.qrcode_hoa_don_dien # tùy chọn
+ *   show_price_tiers: true                     # bảng bậc giá điện
  *
  *   type: custom:eagent-dienlucvn-chart-card   # biểu đồ dạng tab (cần apexcharts-card)
  *   customer_code: a3146tl11
@@ -15,7 +16,7 @@
  *   show_monthly: true    # Điện & tiền theo tháng
  */
 
-const CARD_VERSION = "2.0.0";
+const CARD_VERSION = "2.1.0";
 const DOMAIN = "eagent_dienlucvn";
 const CARD_TAG = "eagent-dienlucvn-card";
 const CHART_CARD_TAG = "eagent-dienlucvn-chart-card";
@@ -23,6 +24,7 @@ const STATUS_PAID = "Đã thanh toán";
 const WAIT_DEFINED_MS = 5000;
 const APEX = { tag: "apexcharts-card", url: "https://github.com/RomRider/apexcharts-card" };
 const DOC_URL = "https://github.com/mkbyme/hacs-eagent-dienlucvn";
+const PRICE_TABLE_URL = "https://evnhanoi.vn/cskh/gia-ban-dien";
 
 const esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) => ({
@@ -101,7 +103,7 @@ const BILL_SENSORS = [
 class EAgentDienlucvnCard extends HTMLElement {
   setConfig(config) {
     validateCode(config);
-    this._config = { title: "HÓA ĐƠN TIỀN ĐIỆN", show_refresh: true, show_current: true, ...config };
+    this._config = { title: "HÓA ĐƠN TIỀN ĐIỆN", show_refresh: true, show_current: true, show_price_tiers: true, ...config };
     this._code = resolveCode(this._config, this._hass);
     this._index = 0;
     this._lastStates = null;
@@ -173,6 +175,7 @@ class EAgentDienlucvnCard extends HTMLElement {
           </div>
           ${this._config.show_current ? this._renderCurrent() : ""}
           ${bills.length ? this._renderBill(bills) : `<p class="empty">Chưa có dữ liệu hóa đơn.</p>`}
+          ${this._config.show_price_tiers ? this._renderPriceTiers() : ""}
           ${this._renderQr(bills)}
         </div>
       </ha-card>`;
@@ -280,6 +283,37 @@ class EAgentDienlucvnCard extends HTMLElement {
       </table>`;
   }
 
+  /** Bậc giá điện sinh hoạt, kèm số kWh kỳ hiện tại rơi vào từng bậc. */
+  _renderPriceTiers() {
+    const { price_tiers: tiers, vat } = this._state("ecost_monthly").attributes;
+    if (!tiers || !tiers.length) return "";
+    const used = num(this._state("econ_monthly").state) ?? 0;
+    const rows = tiers.map((t, i) => {
+      const inTier = Math.max(0, Math.min(used, t.to ?? Infinity) - t.from);
+      const range = t.to == null ? `Từ ${t.from + 1} kWh trở lên` : `${t.from === 0 ? 0 : t.from + 1} – ${t.to} kWh`;
+      return `
+        <tr class="${inTier > 0 ? "active" : "muted"}">
+          <td>Bậc ${i + 1}</td>
+          <td>${range}</td>
+          <td class="num">${money(t.price)}</td>
+          <td class="num">${inTier > 0 ? kwh(inTier) : "-"}</td>
+        </tr>`;
+    }).join("");
+
+    return `
+      <details class="tiers">
+        <summary>Bậc giá điện sinh hoạt</summary>
+        <table>
+          <tr class="th"><th>Bậc</th><th>Mức sử dụng</th><th class="num">đ/kWh</th><th class="num">Kỳ này</th></tr>
+          ${rows}
+        </table>
+        <div class="note">
+          * Giá chưa gồm thuế GTGT${vat != null ? ` (${esc(vat)}%)` : ""}; tiền điện tạm tính dùng bảng giá này.
+          Nguồn: <a href="${PRICE_TABLE_URL}" target="_blank" rel="noopener noreferrer">EVN Hà Nội — Giá bán điện</a>.
+        </div>
+      </details>`;
+  }
+
   _renderQr(bills) {
     const qr = this._config.qr_image_entity && this._hass.states[this._config.qr_image_entity];
     const unpaid = this._state("payment_status").state !== STATUS_PAID;
@@ -364,6 +398,13 @@ const STYLES = `
   button.nav:hover:not([disabled]) { background-color: rgba(127, 127, 127, 0.2); }
   button.nav:active:not([disabled]) { transform: scale(0.94); }
   button.nav[disabled] { opacity: 0.3; cursor: default; color: var(--secondary-text-color); }
+  .tiers { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #777; font-size: 13px; }
+  .tiers summary { cursor: pointer; font-weight: bold; color: #009688; }
+  .tiers table { margin-top: 6px; }
+  .tiers .active td { font-weight: bold; }
+  .tiers .active td:last-child { color: var(--primary-color); }
+  .note { margin-top: 6px; font-size: 11px; font-style: italic; line-height: 1.4; color: var(--secondary-text-color); }
+  .note a { color: var(--primary-color); }
   .qr { margin-top: 10px; text-align: center; font-size: 13px; }
   .qr img { display: block; margin: 8px auto 0; max-width: 200px; border-radius: 4px; }
   .empty { text-align: center; color: var(--secondary-text-color); }
@@ -601,6 +642,7 @@ const EDITOR_LABELS = {
   qr_image_entity: "Entity ảnh QR thanh toán (tùy chọn)",
   show_refresh: "Nút làm mới",
   show_current: "Kỳ hiện tại (tạm tính)",
+  show_price_tiers: "Bậc giá điện",
   show_daily: "Tiêu thụ 10 ngày",
   show_index: "Chỉ số tổng",
   show_monthly: "Điện & tiền theo tháng",
@@ -648,14 +690,14 @@ class CardEditor extends HTMLElement {
 }
 
 class BillCardEditor extends CardEditor {
-  static defaults = { show_refresh: true, show_current: true };
+  static defaults = { show_refresh: true, show_current: true, show_price_tiers: true };
 
   static schema(hass) {
     return [
       codeField(hass),
       { name: "title", selector: { text: {} } },
       { name: "qr_image_entity", selector: { entity: { domain: "image" } } },
-      toggles(["show_current", "show_refresh"]),
+      toggles(["show_current", "show_price_tiers", "show_refresh"]),
     ];
   }
 }

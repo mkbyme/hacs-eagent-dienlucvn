@@ -37,7 +37,7 @@ There is no GitHub Action for releases anymore — `.github/workflows/release.ym
 | File | Purpose |
 |------|---------|
 | `__init__.py` | Entry point: creates `EVNDevice` (stored in `hass.data[DOMAIN][entry_id]["device"]`), forwards `sensor` + `button` platforms; `async_setup` serves the bundled card and registers it via `add_extra_js_url` |
-| `frontend/eagent-dienlucvn-card.js` | Two self-rendered cards in one file: `custom:eagent-dienlucvn-card` (bill: current period + per-period bill navigation from `bill_amount.history`, refresh button, optional QR image) and `custom:eagent-dienlucvn-chart-card` (own tab bar over 3 `apexcharts-card` charts: 10-day consumption, meter index, monthly kWh + VNĐ; each toggleable via `show_daily/show_index/show_monthly`); customer code auto-detected |
+| `frontend/eagent-dienlucvn-card.js` | Two self-rendered cards in one file: `custom:eagent-dienlucvn-card` (bill: current period + per-period bill navigation from `bill_amount.history`, refresh button, optional QR image, collapsible price-tier table) and `custom:eagent-dienlucvn-chart-card` (own tab bar over 3 `apexcharts-card` charts: 10-day consumption, meter index, monthly kWh + VNĐ; each toggleable via `show_daily/show_index/show_monthly`); customer code auto-detected |
 | `button.py` | `EVNRefreshButton`: manual refresh button (calls `coordinator.async_request_refresh`) |
 | `sensor.py` | `EVNDevice` (coordinator wrapper) + `EVNSensor` (CoordinatorEntity, 14 per device) |
 | `eagent_dienlucvn.py` | `EAgentAPI`: all HTTP calls, token lifecycle, data formatting (`_format_result`, `_calc_ecost`) |
@@ -128,6 +128,7 @@ Custom fields beyond HA's `SensorEntityDescription`:
 | `payment_status` | `customer_name`, `address`, `phone`, `meter`, `station`, `new_code` |
 | `bill_amount` | `period`, `issue_date`, `from/to_date`, `consumption_kwh`, `amount_before_tax`, `tax`, `bill_type`, `order_code`, `bank`, `qr_code` + `history` list |
 | `econ_total_new` | `meter_no` + `history` list (10 days: `{date, index, consumption}`) |
+| `ecost_monthly` | `price_tiers` (`[{from, to, price}]` from `VIETNAM_ECOST_STAGES`, `to: null` on the last tier) + `vat`; the bill card renders its price-tier table from these |
 
 ## Config Entry Data
 
