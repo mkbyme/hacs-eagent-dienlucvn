@@ -246,7 +246,7 @@ class EAgentDienlucvnCard extends HTMLElement {
       <div class="stats">
         <div><div class="label">Chỉ số đầu kỳ</div><div class="value">${kwh(this._state("econ_total_old").state)}</div></div>
         <div><div class="label">Chỉ số hiện tại</div><div class="value">${kwh(this._state("econ_total_new").state)}</div></div>
-        <div><div class="label">Sản lượng</div><div class="value accent">${kwh(this._state("econ_monthly").state)} kWh</div></div>
+        <div><div class="label">Tiêu thụ</div><div class="value accent">${kwh(this._state("econ_monthly").state)} kWh</div></div>
       </div>
       <table>
         ${day("Hôm qua", last, "econ_daily_new", "ecost_daily_new")}
@@ -280,7 +280,7 @@ class EAgentDienlucvnCard extends HTMLElement {
       <div class="meter">
         <div class="meter-head"><ha-icon icon="mdi:home-lightning-bolt-outline"></ha-icon>Tạm tính tháng này (cảm biến)</div>
         <div class="meter-row">
-          <span>Sản lượng tạm tính:</span>
+          <span>Tiêu thụ tạm tính:</span>
           <span class="accent">${used === null ? "-" : `${kwh(used)} ${esc(unit)}`}</span>
         </div>
         <div class="meter-row">
@@ -325,7 +325,7 @@ class EAgentDienlucvnCard extends HTMLElement {
           <td colspan="2" class="num small muted"><i>Phát hành: ${esc(current.issue_date || "-")}</i></td>
         </tr>
         <tr class="th">
-          <th>Chỉ số</th><th class="num w22">Cũ</th><th class="num w22">Mới</th><th class="num w25">Sản lượng</th>
+          <th>Chỉ số</th><th class="num w22">Cũ</th><th class="num w22">Mới</th><th class="num w25">Tiêu thụ</th>
         </tr>
         <tr class="dashed">
           <td><b>Kỳ ${esc(current.period)}</b></td>
@@ -823,7 +823,7 @@ const register = (tag, cls, editor, name, description) => {
 
 register(CARD_TAG, EAgentDienlucvnCard, BillCardEditor,
   "eAgent Điện lực — Hóa đơn",
-  "Hóa đơn tiền điện theo kỳ, sản lượng kỳ hiện tại và trạng thái thanh toán.");
+  "Hóa đơn tiền điện theo kỳ, tiêu thụ kỳ hiện tại và trạng thái thanh toán.");
 register(CHART_CARD_TAG, EAgentDienlucvnChartCard, ChartCardEditor,
   "eAgent Điện lực — Biểu đồ",
   "Biểu đồ tiêu thụ 10 ngày, chỉ số công tơ, điện & tiền theo tháng (dạng tab). Cần apexcharts-card.");
