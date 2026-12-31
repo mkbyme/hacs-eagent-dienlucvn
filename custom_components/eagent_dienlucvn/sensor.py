@@ -33,6 +33,7 @@ from .const import (
     CONF_USERNAME,
     DEFAULT_SCAN_INTERVAL_HOURS,
     DOMAIN,
+    EVENT_BILL_QR_CREATED,
     ID_CONNECTION_STATUS,
     ID_LATEST_UPDATE,
     STATUS_OFFLINE,
@@ -107,12 +108,16 @@ class EVNDevice:
         now = datetime.now().astimezone()
 
         if status == CONF_SUCCESS:
+            qr_created = result.pop("qr_created", None)
             # only replace sensor data when the fetch succeeded
             self._data = result
             self._last_success = now
             _LOGGER.info(
                 "[EVN %s] Successfully fetched new data.", self._customer_code
             )
+            if qr_created:
+                # lets automations push a "new bill to pay" notification
+                self.hass.bus.async_fire(EVENT_BILL_QR_CREATED, qr_created)
         else:
             # keep previous data so sensors retain their last known state
             _LOGGER.warning(

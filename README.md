@@ -239,6 +239,33 @@ action:
         {{ '\n' }}- Sản lượng tháng: {{ states('sensor.{ma_khach_hang}_econ_monthly') }} kWh
 ```
 
+### Thông báo khi có hóa đơn mới cần thanh toán
+
+Khi hóa đơn gần nhất **chưa thanh toán** mà chưa có QR (EVN vừa phát hành, chưa ai mở trên eagent.vn), integration tự gọi API tạo QR VietQR (chỉ một lần cho mỗi hóa đơn), điền vào `qr_code` của `bill_amount`, rồi bắn event `eagent_dienlucvn_bill_qr_created`.
+
+Dữ liệu event: `customer_code`, `merchant_code`, `customer_name`, `address`, `merchant_bill_id`, `month`, `year`, `period`, `amount`, `amount_before_tax`, `tax`, `issue_date`, `from_date`, `to_date`, `old_index`, `new_index`, `consumption_kwh`, `bank`, `order_code`, `qr_code`.
+
+> Event chỉ phát ra khi chính integration tạo QR. Nếu QR đã được tạo trước đó trên web/app eAgent thì không có event.
+
+```yaml
+alias: Thông báo hóa đơn điện mới
+mode: queued
+
+trigger:
+  - platform: event
+    event_type: eagent_dienlucvn_bill_qr_created
+
+action:
+  - service: notify.notify
+    data:
+      title: "Hóa đơn điện tháng {{ trigger.event.data.period }}"
+      message: >
+        {{ trigger.event.data.customer_name }} ({{ trigger.event.data.customer_code }})
+        {{ '\n' }}- Tiêu thụ: {{ trigger.event.data.consumption_kwh }} kWh
+        {{ '\n' }}- Số tiền: {{ '{0:_.0f}'.format(trigger.event.data.amount).replace('_','.') }} VNĐ
+        {{ '\n' }}- Ngân hàng: {{ trigger.event.data.bank }} — mã đơn {{ trigger.event.data.order_code }}
+```
+
 ### Ví dụ lấy QR code hóa đơn (trong template)
 
 ```yaml

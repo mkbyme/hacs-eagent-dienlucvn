@@ -16,6 +16,11 @@ URL_LAST_BILL = f"{BASE_URL}/estore/electric/bill/getLastBill/"
 URL_CUSTOMER_BILL = f"{BASE_URL}/estore/electric/bill/getCustomerBill/"
 URL_INDICATORS = f"{BASE_URL}/electric-indicators/indicator/getListNumeIndicator/"
 URL_BILL_LIST = f"{BASE_URL}/estore/electric/bill/getListByCustomer/"
+URL_BILL_DETAIL = f"{BASE_URL}/estore/electric/receipt/getBillDetail/"
+URL_QR_CREATE = f"{BASE_URL}/payment/vietQRCode/create/"
+
+# Fired after the integration creates a payment QR for a new unpaid bill
+EVENT_BILL_QR_CREATED = f"{DOMAIN}_bill_qr_created"
 
 CONF_DEVICE_NAME = "EVN eAgent"
 CONF_DEVICE_MODEL = "Vietnam EVN eAgent Monitor"

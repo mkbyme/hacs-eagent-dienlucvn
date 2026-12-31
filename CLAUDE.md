@@ -58,6 +58,8 @@ All under `https://gateway.dienluc.vn/api/`, POST, JSON body. Full request/respo
 | `estore/electric/bill/getCustomerBill/` | Bearer | `responseCode: "0023"` = no debt; `"0000"` = has debt |
 | `estore/electric/bill/getListByCustomer/` | Bearer | Full bill history + `electricCustomer` info (name, address, phone, station) |
 | `electric-indicators/indicator/getListNumeIndicator/` | Bearer | Daily meter readings, last 10 days only |
+| `estore/electric/receipt/getBillDetail/` | Bearer | Bill detail (`merchantBillId`, `amount`); called before creating a QR, as the web does |
+| `payment/vietQRCode/create/` | Bearer | Creates the VietQR payment order for a bill; returns `content` (QR), `bankCode`, `orderInfo.code`. Sample in `data_request/har-editor-export-1798704623523.har` |
 
 ## Architecture
 
@@ -118,6 +120,7 @@ Custom fields beyond HA's `SensorEntityDescription`:
 - `econ_monthly` = `indicators[-1].index` − `econ_total_old`.
 - `_format_bill_attrs(bill)` extracts the same fields from both `last_bill` (single bill) and `bill_list` entries (history), keeping QR code and payment info intact.
 - Tiered pricing + 8 % VAT applies to all `ecost_*` sensors. `VIETNAM_ECOST_SCHEDULE` in `const.py` is a newest-first list of `(effective_date, stages)`; `_price_schedule(day)` picks the table in force on the reading date (`to_date`/`prev_date`). From 31/10/2026: 5 tiers (QĐ 2892/QĐ-BCT); before: the old 6 tiers. Add new price changes at the top.
+- A freshly issued bill has no `qrCodeContent` until someone opens it on eagent.vn. `EAgentAPI._ensure_qr` (run in `request_update`) creates it when `getCustomerBill` says unpaid (`0000`) and `last_bill.qrCodeContent` is empty: `getBillDetail` → `vietQRCode/create`, then fills `qrCodeContent`/`bankCode`/`orderInfoCode` into `last_bill`. `_qr_cache` (per `merchantBillId`, in memory) prevents re-creating while `getLastBill` still lags. On creation the result carries `qr_created`; `EVNDevice._async_update` pops it and fires the HA event `eagent_dienlucvn_bill_qr_created` (`EVENT_BILL_QR_CREATED`) for "new bill to pay" automations.
 - `EVNDevice._data` is only replaced on a successful fetch; on failure the previous data is kept so sensors retain their last state. Only `latest_update` and `connection_status` are rewritten on every attempt.
 - Sensors are unavailable only until the first successful fetch (or when their value is `None`); `always_available=True` on a description bypasses the success check.
 

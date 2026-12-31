@@ -38,11 +38,13 @@ from .const import (
     RESP_CODE_SUCCESS,
     STATUS_PAID,
     STATUS_UNPAID,
+    URL_BILL_DETAIL,
     URL_BILL_LIST,
     URL_CUSTOMER_BILL,
     URL_INDICATORS,
     URL_LAST_BILL,
     URL_LOGIN,
+    URL_QR_CREATE,
     URL_SUBSCRIBE_LIST,
     VIETNAM_ECOST_SCHEDULE,
     VIETNAM_ECOST_VAT,
@@ -70,6 +72,9 @@ class EAgentAPI:
         )
         self._access_token = None
         self._token_expiry = 0.0
+        # merchantBillId -> QR fields created by this integration, so a bill
+        # whose getLastBill still lacks the QR is not re-created every poll
+        self._qr_cache: dict[str, dict] = {}
 
     def _is_token_expired(self) -> bool:
         return time.time() >= self._token_expiry - 60
@@ -162,13 +167,137 @@ class EAgentAPI:
         customer_bill = await self._get_customer_bill(merchant_code, customer_code)
         bill_list = await self._get_bill_list(merchant_code, customer_code)
 
-        return _format_result(
+        qr_created = await self._ensure_qr(
+            merchant_code,
+            customer_code,
+            last_bill.get("data"),
+            customer_bill.get("data"),
+            bill_list.get("customer", {}),
+        )
+
+        result = _format_result(
             indicators["data"],
             last_bill.get("data"),
             customer_bill.get("data"),
             bill_list.get("data", []),
             bill_list.get("customer", {}),
         )
+        result["qr_created"] = qr_created
+        return result
+
+    async def _ensure_qr(
+        self,
+        merchant_code: str,
+        customer_code: str,
+        last_bill: dict | None,
+        customer_bill: dict | None,
+        fallback_customer: dict,
+    ) -> dict | None:
+        """Create the payment QR of an unpaid bill whose QR is still empty.
+
+        Fills `qrCodeContent`/`bankCode`/`orderInfoCode` into `last_bill` in
+        place and returns the event payload when a QR was newly created.
+        """
+        if not last_bill or not customer_bill:
+            return None
+        bill_id = last_bill.get("merchantBillId")
+        if last_bill.get("qrCodeContent"):
+            self._qr_cache.pop(bill_id, None)
+            return None
+        if customer_bill.get("responseCode") != RESP_CODE_SUCCESS or not bill_id:
+            return None
+
+        cached = self._qr_cache.get(bill_id)
+        if cached:
+            last_bill.update(cached)
+            return None
+
+        resp_data = customer_bill.get("responseData") or {}
+        unpaid = resp_data.get("electricBillList") or []
+        bill = next(
+            (b for b in unpaid if b.get("merchantBillId") == bill_id),
+            unpaid[0] if unpaid else last_bill,
+        )
+        customer = resp_data.get("electricCustomer") or fallback_customer or {}
+
+        if not await self._get_bill_detail(merchant_code, customer_code, bill):
+            return None
+        qr = await self._create_qr(merchant_code, customer_code, bill, customer)
+        if not qr or not qr.get("content"):
+            return None
+
+        fields = {
+            "qrCodeContent": qr.get("content", ""),
+            "bankCode": qr.get("bankCode", ""),
+            "orderInfoCode": (qr.get("orderInfo") or {}).get("code", ""),
+        }
+        self._qr_cache[bill_id] = fields
+        last_bill.update(fields)
+        _LOGGER.info("[EVN %s] Created payment QR for bill %s", customer_code, bill_id)
+
+        return {
+            "customer_code": customer_code,
+            "merchant_code": merchant_code,
+            "customer_name": customer.get("name", ""),
+            "address": customer.get("address", ""),
+            "merchant_bill_id": bill_id,
+            "month": bill.get("month"),
+            "year": bill.get("year"),
+            "amount": int(bill.get("amount", 0) or 0),
+            **_format_bill_attrs(last_bill),
+        }
+
+    async def _get_bill_detail(
+        self, merchant_code: str, customer_code: str, bill: dict
+    ) -> bool:
+        try:
+            resp = await self._session.post(
+                url=URL_BILL_DETAIL,
+                json={
+                    "merchantCode": merchant_code,
+                    "customerCode": customer_code,
+                    "merchantBillId": bill.get("merchantBillId"),
+                    "amount": bill.get("amount"),
+                },
+                headers=self._auth_headers(),
+            )
+        except Exception as e:
+            _LOGGER.warning("Get bill detail error: %s", e)
+            return False
+
+        status, resp_json = await _process_response(resp)
+        if status != CONF_SUCCESS or resp_json.get("responseCode") != RESP_CODE_SUCCESS:
+            _LOGGER.warning("Bill detail API: %s", resp_json.get("responseMessage", status))
+            return False
+        return True
+
+    async def _create_qr(
+        self, merchant_code: str, customer_code: str, bill: dict, customer: dict
+    ) -> dict | None:
+        try:
+            resp = await self._session.post(
+                url=URL_QR_CREATE,
+                json={
+                    "serviceCode": "ELECTRIC",
+                    "merchantCode": merchant_code,
+                    "customerCode": customer_code,
+                    "customerName": customer.get("name", ""),
+                    "customerAddress": customer.get("address", ""),
+                    "eagentBillId": bill.get("id"),
+                    "merchantBillId": bill.get("merchantBillId"),
+                    "amount": bill.get("amount"),
+                },
+                headers=self._auth_headers(),
+            )
+        except Exception as e:
+            _LOGGER.warning("Create QR error: %s", e)
+            return None
+
+        status, resp_json = await _process_response(resp)
+        if status != CONF_SUCCESS or resp_json.get("responseCode") != RESP_CODE_SUCCESS:
+            _LOGGER.warning("Create QR API: %s", resp_json.get("responseMessage", status))
+            return None
+        return resp_json.get("responseData")
 
     async def _get_indicators(
         self,
